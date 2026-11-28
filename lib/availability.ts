@@ -15,8 +15,9 @@ import { TZDate } from "@date-fns/tz";
 /** Bookings can be made from today up to this many days ahead (§6.1 rule 1). */
 export const BOOKING_WINDOW_DAYS = 60;
 
-/** Appointment statuses that block a slot (§6.1 rule 4). */
-const BLOCKING_STATUSES = new Set(["PENDING", "CONFIRMED"]);
+/** Appointment statuses that block a slot (§6.1 rule 4). Also used by the booking API (#18). */
+export const BLOCKING_APPOINTMENT_STATUSES = ["PENDING", "CONFIRMED"] as const;
+const BLOCKING_STATUSES = new Set<string>(BLOCKING_APPOINTMENT_STATUSES);
 
 const DATE_KEY_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
