@@ -3,6 +3,7 @@ import type { ButtonHTMLAttributes, ReactNode } from "react";
 
 type ButtonVariant =
   | "primary"
+  | "accent"
   | "teal"
   | "outline"
   | "ghost"
@@ -17,6 +18,7 @@ type ButtonProps = ButtonHTMLAttributes<HTMLButtonElement> & {
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
     "bg-brand text-white hover:bg-teal-800 focus-visible:ring-brand",
+  accent: "bg-accent text-ink hover:bg-amber-400 focus-visible:ring-brand",
   teal: "bg-brand text-white hover:bg-teal-800 focus-visible:ring-brand",
   outline:
     "border border-slate-300 bg-card text-ink hover:bg-slate-50 focus-visible:ring-brand",

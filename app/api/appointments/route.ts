@@ -1,7 +1,28 @@
-import { requireRole } from "@/lib/auth";
-import { created, handleApiError } from "@/lib/api-response";
+import { requireRole, requireUser } from "@/lib/auth";
+import { created, handleApiError, ok } from "@/lib/api-response";
+import { listAppointments } from "@/lib/appointments";
 import { createBooking } from "@/lib/booking";
-import { createAppointmentSchema } from "@/lib/validations/booking";
+import { createAppointmentSchema, listAppointmentsQuerySchema } from "@/lib/validations/booking";
+
+/**
+ * GET /api/appointments?tab=upcoming|past|cancelled — client or professional (§10, US6)
+ * Returns the signed-in user's own appointments for one dashboard tab (§6.2):
+ * professionals are matched on professionalId, clients on clientId. `tab` defaults to "upcoming".
+ *
+ * 200 { data: AppointmentListItem[] } — upcoming soonest first; past and cancelled most recent first
+ * 400 invalid tab · 401 signed out
+ */
+export async function GET(request: Request) {
+  try {
+    const user = await requireUser();
+    const { searchParams } = new URL(request.url);
+    const { tab } = listAppointmentsQuerySchema.parse({ tab: searchParams.get("tab") ?? undefined });
+
+    return ok(await listAppointments({ userId: user.id, role: user.role, tab, now: new Date() }));
+  } catch (error) {
+    return handleApiError(error);
+  }
+}
 
 /**
  * POST /api/appointments — clients only (§10, US5)
@@ -10,8 +31,6 @@ import { createAppointmentSchema } from "@/lib/validations/booking";
  * 201 { data: appointment } with status CONFIRMED
  * 400 invalid body or not a bookable slot · 401 signed out · 403 not a client
  * 404 service not found/archived · 409 the slot was taken (pick another time)
- *
- * GET /api/appointments?tab=... is added to this file in Week 06 (#19).
  */
 export async function POST(request: Request) {
   try {

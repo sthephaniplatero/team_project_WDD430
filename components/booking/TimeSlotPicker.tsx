@@ -1,5 +1,6 @@
 "use client";
 
+import { CircleCheck } from "lucide-react";
 import type { TimeSlot } from "@/lib/availability";
 
 export interface TimeSlotPickerProps {
@@ -15,6 +16,12 @@ export interface TimeSlotPickerProps {
   onSelect: (time: string) => void;
   /** Professional's timezone label shown under the slots, e.g. "Africa/Nairobi". */
   timezone?: string;
+  /** How a slot is written on its button; default is the raw "HH:mm". */
+  formatTime?: (time: string) => string;
+  /** Hide the "Times shown in …" line when the caller already shows the zone. */
+  hideTimezone?: boolean;
+  /** Grid columns on wider screens (default 4). */
+  columns?: 2 | 3 | 4;
   className?: string;
 }
 
@@ -33,6 +40,9 @@ export function TimeSlotPicker({
   selected,
   onSelect,
   timezone,
+  formatTime = (time) => time,
+  hideTimezone = false,
+  columns = 4,
   className = "",
 }: TimeSlotPickerProps) {
   if (loading) {
@@ -66,7 +76,11 @@ export function TimeSlotPicker({
 
   return (
     <div className={className}>
-      <div role="group" aria-label="Available times" className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+      <div
+        role="group"
+        aria-label="Available times"
+        className={`grid gap-2 ${columns === 2 ? "grid-cols-2" : columns === 3 ? "grid-cols-2 sm:grid-cols-3" : "grid-cols-3 sm:grid-cols-4"}`}
+      >
         {normalized.map(({ time, available }) => {
           const isSelected = available && time === selected;
           return (
@@ -75,10 +89,10 @@ export function TimeSlotPicker({
               type="button"
               disabled={!available}
               aria-pressed={isSelected}
-              aria-label={available ? time : `${time}, unavailable`}
+              aria-label={available ? formatTime(time) : `${formatTime(time)}, unavailable`}
               onClick={() => onSelect(time)}
               className={[
-                "h-11 rounded-xl border text-sm font-medium tabular-nums transition-colors",
+                "inline-flex h-11 items-center justify-center gap-1.5 rounded-xl border text-sm font-medium tabular-nums transition-colors",
                 "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                 isSelected
                   ? "border-brand bg-brand text-white"
@@ -87,12 +101,13 @@ export function TimeSlotPicker({
                     : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through",
               ].join(" ")}
             >
-              {time}
+              {isSelected && <CircleCheck aria-hidden="true" className="size-4" strokeWidth={2} />}
+              {formatTime(time)}
             </button>
           );
         })}
       </div>
-      {timezone && (
+      {timezone && !hideTimezone && (
         <p className="mt-3 text-xs font-medium tracking-[0.01em] text-muted">
           Times shown in {timezone}
         </p>

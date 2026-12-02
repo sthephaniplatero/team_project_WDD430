@@ -15,6 +15,8 @@ export interface BookingCalendarProps {
   selectedDate: string | null;
   /** Called with a bookable day as "YYYY-MM-DD". */
   onSelect: (date: string) => void;
+  /** A day to mark as "held" (e.g. the current date of an appointment being rescheduled). */
+  heldDate?: string | null;
   /** Professional's IANA timezone; decides what "today" is. */
   timezone?: string;
   className?: string;
@@ -91,6 +93,7 @@ export function BookingCalendar({
   workingDays,
   selectedDate,
   onSelect,
+  heldDate = null,
   timezone = "Africa/Nairobi",
   className = "",
 }: BookingCalendarProps) {
@@ -215,6 +218,7 @@ export function BookingCalendar({
                 const enabled = isEnabled(date);
                 const selected = date === selectedDate;
                 const isToday = date === today;
+                const held = date === heldDate && !selected;
                 return (
                   <td key={date} className="p-0.5 text-center">
                     <button
@@ -226,7 +230,7 @@ export function BookingCalendar({
                       aria-current={isToday ? "date" : undefined}
                       aria-label={`${dayLabelFormatter.format(dateKeyToUtc(date))}${
                         enabled ? "" : ", unavailable"
-                      }`}
+                      }${held ? ", your current appointment" : ""}`}
                       onClick={() => {
                         setFocusedDate(date);
                         if (enabled) onSelect(date);
@@ -237,13 +241,23 @@ export function BookingCalendar({
                         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand",
                         selected
                           ? "bg-brand text-white"
-                          : enabled
+                          : held
+                            ? "bg-teal-50 text-brand ring-1 ring-teal-200 ring-inset"
+                            : enabled
                             ? "text-ink hover:bg-slate-100"
                             : "cursor-not-allowed text-slate-400 line-through",
                         isToday && !selected ? "ring-1 ring-brand ring-inset" : "",
                       ].join(" ")}
                     >
                       {Number(date.slice(8))}
+                      {held && (
+                        <span
+                          aria-hidden="true"
+                          className="absolute inset-x-0 bottom-0.5 text-[8px] leading-none font-semibold tracking-wide uppercase"
+                        >
+                          held
+                        </span>
+                      )}
                     </button>
                   </td>
                 );

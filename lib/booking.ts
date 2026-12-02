@@ -10,7 +10,11 @@ import {
   slotToDate,
 } from "@/lib/availability";
 import {
+  canCancel,
+  canComplete,
+  COMPLETE_ERROR_MESSAGES,
   canReschedule,
+  CANCEL_ERROR_MESSAGES,
   checkSlotStart,
   conflictFilter,
   RESCHEDULE_ERROR_MESSAGES,
@@ -55,6 +59,9 @@ export interface BookingDTO {
   endTime: string; // ISO, UTC
   status: AppointmentStatus;
   notes?: string;
+  cancelledAt?: string; // ISO, UTC
+  cancelledBy?: string;
+  cancellationReason?: string;
 }
 
 export interface AvailabilityResult {
@@ -92,6 +99,8 @@ export async function getAvailability(params: {
   professionalId: string;
   serviceId: string;
   date: string;
+  /** Rescheduling: an appointment whose own time must not block its new slot. */
+  excludeAppointmentId?: string;
   now: Date;
 }): Promise<AvailabilityResult> {
   const professionalId = toObjectId(params.professionalId, "Professional not found");
@@ -111,6 +120,7 @@ export async function getAvailability(params: {
   const dayEnd = slotToDate(addDaysToDateKey(params.date, 1), "00:00", schedule.timezone);
   const appointments = await Appointment.find({
     professionalId,
+    ...(params.excludeAppointmentId && { _id: { $ne: new Types.ObjectId(params.excludeAppointmentId) } }),
     status: { $in: [...BLOCKING_APPOINTMENT_STATUSES] },
     startTime: { $lt: dayEnd },
     endTime: { $gt: dayStart },
@@ -255,6 +265,91 @@ export async function rescheduleBooking(params: {
   });
 }
 
+/**
+ * DELETE /api/appointments/:id — soft cancel (US7): the record is kept with status CANCELLED,
+ * `cancelledAt`, `cancelledBy` and the optional reason; its slot is free again because
+ * CANCELLED no longer blocks availability. Either participant, before the start.
+ * 404 unknown · 403 not a participant · 400 not upcoming / already started.
+ *
+ * No booking lock needed: freeing a slot can't cause a double booking, and the single
+ * conditional update below is atomic (it only matches while still upcoming).
+ */
+export async function cancelBooking(params: {
+  appointmentId: string;
+  userId: string;
+  reason?: string;
+  now: Date;
+}): Promise<BookingDTO> {
+  const appointmentId = toObjectId(params.appointmentId, "Appointment not found");
+  await connectDB();
+
+  const existing = await Appointment.findById(appointmentId).lean();
+  if (!existing) throw new ApiError("NOT_FOUND", "Appointment not found");
+
+  const isParticipant =
+    existing.professionalId.toString() === params.userId || existing.clientId.toString() === params.userId;
+  if (!isParticipant) throw new ApiError("FORBIDDEN", "You can only cancel your own appointments");
+
+  const check = canCancel(existing, params.now);
+  if (!check.ok) throw new ApiError("VALIDATION_ERROR", CANCEL_ERROR_MESSAGES[check.reason]);
+
+  const cancelled = await Appointment.findOneAndUpdate(
+    {
+      _id: appointmentId,
+      status: { $in: [...BLOCKING_APPOINTMENT_STATUSES] },
+      startTime: { $gt: params.now },
+    },
+    {
+      $set: {
+        status: "CANCELLED",
+        cancelledAt: params.now,
+        cancelledBy: new Types.ObjectId(params.userId),
+        ...(params.reason ? { cancellationReason: params.reason } : {}),
+      },
+    },
+    { new: true },
+  );
+  // Cancelled or started between the read above and this update.
+  if (!cancelled) throw new ApiError("VALIDATION_ERROR", CANCEL_ERROR_MESSAGES.NOT_UPCOMING);
+  return toBookingDTO(cancelled);
+}
+
+/**
+ * PATCH /api/appointments/:id { action: "complete" } — marks a finished appointment as
+ * COMPLETED (§6.2). Only the appointment's own professional, and only after its endTime.
+ * 404 unknown · 403 not the professional of this appointment · 400 not confirmed / not ended yet.
+ *
+ * One conditional update (status CONFIRMED and endTime <= now), so a concurrent
+ * cancellation can't be overwritten.
+ */
+export async function completeBooking(params: {
+  appointmentId: string;
+  userId: string;
+  now: Date;
+}): Promise<BookingDTO> {
+  const appointmentId = toObjectId(params.appointmentId, "Appointment not found");
+  await connectDB();
+
+  const existing = await Appointment.findById(appointmentId).lean();
+  if (!existing) throw new ApiError("NOT_FOUND", "Appointment not found");
+
+  if (existing.professionalId.toString() !== params.userId) {
+    throw new ApiError("FORBIDDEN", "Only the professional of this appointment can mark it as completed");
+  }
+
+  const check = canComplete(existing, params.now);
+  if (!check.ok) throw new ApiError("VALIDATION_ERROR", COMPLETE_ERROR_MESSAGES[check.reason]);
+
+  const completed = await Appointment.findOneAndUpdate(
+    { _id: appointmentId, status: "CONFIRMED", endTime: { $lte: params.now } },
+    { $set: { status: "COMPLETED" } },
+    { new: true },
+  );
+  // Cancelled or completed between the read above and this update.
+  if (!completed) throw new ApiError("VALIDATION_ERROR", COMPLETE_ERROR_MESSAGES.NOT_CONFIRMED);
+  return toBookingDTO(completed);
+}
+
 // ---------- Helpers ----------
 
 /**
@@ -316,6 +411,9 @@ function toBookingDTO(doc: {
   endTime: Date;
   status: string;
   notes?: string | null;
+  cancelledAt?: Date | null;
+  cancelledBy?: Types.ObjectId | null;
+  cancellationReason?: string | null;
 }): BookingDTO {
   return {
     id: doc._id.toString(),
@@ -332,5 +430,8 @@ function toBookingDTO(doc: {
     endTime: doc.endTime.toISOString(),
     status: doc.status as AppointmentStatus,
     ...(doc.notes ? { notes: doc.notes } : {}),
+    ...(doc.cancelledAt ? { cancelledAt: doc.cancelledAt.toISOString() } : {}),
+    ...(doc.cancelledBy ? { cancelledBy: doc.cancelledBy.toString() } : {}),
+    ...(doc.cancellationReason ? { cancellationReason: doc.cancellationReason } : {}),
   };
 }

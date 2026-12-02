@@ -1,6 +1,7 @@
 import { Suspense } from "react";
 import { DashboardSidebar } from "@/components/layout/DashboardSidebar";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { countUpcomingAppointments } from "@/lib/appointments";
 import { getCurrentUser } from "@/lib/auth";
 
 /**
@@ -13,17 +14,20 @@ import { getCurrentUser } from "@/lib/auth";
  */
 export default function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   return (
-    <div className="mx-auto flex w-full max-w-7xl">
-      <Suspense fallback={<SidebarSkeleton />}>
-        <SidebarForCurrentUser />
-      </Suspense>
-      <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 md:p-8 lg:p-10">{children}</div>
+    <div className="bg-dashboard">
+      <div className="mx-auto flex w-full max-w-7xl">
+        <Suspense fallback={<SidebarSkeleton />}>
+          <SidebarForCurrentUser />
+        </Suspense>
+        <div className="min-w-0 flex-1 px-4 py-6 sm:px-6 md:p-8 lg:p-10">{children}</div>
+      </div>
     </div>
   );
 }
 
 async function SidebarForCurrentUser() {
   const user = await getCurrentUser();
+  const upcomingCount = await countUpcomingAppointments({ userId: user.id, role: user.role, now: new Date() });
   // Pass only what the sidebar shows, never the raw session.
   return (
     <DashboardSidebar
@@ -32,6 +36,7 @@ async function SidebarForCurrentUser() {
         email: user.email ?? "",
         image: user.image ?? null,
         role: user.role,
+        upcomingCount,
       }}
     />
   );

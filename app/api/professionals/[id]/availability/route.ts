@@ -6,6 +6,9 @@ import { availabilityQuerySchema } from "@/lib/validations/booking";
 /**
  * GET /api/professionals/:id/availability?serviceId=&date=YYYY-MM-DD — public (§10, US4)
  *
+ * Optional &excludeAppointmentId=<id>: that appointment's own time counts as free (used by the
+ * reschedule modal, so moving 10:00 → 10:30 works like the PATCH endpoint allows).
+ *
  * 200 { data: { date, timezone, slots: ["09:00", "10:00", ...] } }
  *     Slots are "HH:mm" in the professional's timezone; an empty list means no free time
  *     (non-working day, fully booked, past date or beyond 60 days).

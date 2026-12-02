@@ -152,5 +152,39 @@ export const RESCHEDULE_ERROR_MESSAGES: Record<
   ALREADY_STARTED: "This appointment has already started and can no longer be rescheduled.",
 };
 
+export type CancelCheck = RescheduleCheck;
+
+/**
+ * Cancelling follows the same rule as rescheduling (§6.2): only PENDING/CONFIRMED
+ * appointments, strictly before their start. Cancelled/completed/started ones are refused.
+ */
+export function canCancel(appointment: { status: string; startTime: Date }, now: Date): CancelCheck {
+  return canReschedule(appointment, now);
+}
+
+export const CANCEL_ERROR_MESSAGES: Record<Extract<CancelCheck, { ok: false }>["reason"], string> = {
+  NOT_UPCOMING: "Only upcoming appointments can be cancelled.",
+  ALREADY_STARTED: "This appointment has already started and can no longer be cancelled.",
+};
+
+export type CompleteCheck =
+  | { ok: true }
+  | { ok: false; reason: "NOT_CONFIRMED" | "NOT_FINISHED" };
+
+/**
+ * Completing is only allowed for CONFIRMED appointments, once their end time has
+ * passed (§6.2: CONFIRMED -> COMPLETED, professional, after end).
+ */
+export function canComplete(appointment: { status: string; endTime: Date }, now: Date): CompleteCheck {
+  if (appointment.status !== "CONFIRMED") return { ok: false, reason: "NOT_CONFIRMED" };
+  if (now.getTime() < appointment.endTime.getTime()) return { ok: false, reason: "NOT_FINISHED" };
+  return { ok: true };
+}
+
+export const COMPLETE_ERROR_MESSAGES: Record<Extract<CompleteCheck, { ok: false }>["reason"], string> = {
+  NOT_CONFIRMED: "Only confirmed appointments can be marked as completed.",
+  NOT_FINISHED: "This appointment has not ended yet, so it can't be marked as completed.",
+};
+
 /** Shown with every 409 so the UI can ask the client to pick another time (US5). */
 export const SLOT_TAKEN_MESSAGE = "This time slot was just booked by someone else. Please pick another time.";

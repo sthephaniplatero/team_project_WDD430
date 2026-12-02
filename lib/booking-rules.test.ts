@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+  canCancel,
+  canComplete,
   canReschedule,
   checkSlotStart,
   computeEndTime,
@@ -11,6 +13,7 @@ import {
 } from "./booking-rules";
 import {
   availabilityQuerySchema,
+  cancelAppointmentSchema,
   createAppointmentSchema,
   updateAppointmentSchema,
 } from "./validations/booking";
@@ -206,6 +209,12 @@ describe("request validation (Zod)", () => {
     expect(availabilityQuerySchema.safeParse({ date: MONDAY }).success).toBe(false);
   });
 
+  it("accepts an optional excludeAppointmentId, but only a valid id", () => {
+    expect(availabilityQuerySchema.parse({ serviceId: ID, date: MONDAY }).excludeAppointmentId).toBeUndefined();
+    expect(availabilityQuerySchema.safeParse({ serviceId: ID, date: MONDAY, excludeAppointmentId: ID }).success).toBe(true);
+    expect(availabilityQuerySchema.safeParse({ serviceId: ID, date: MONDAY, excludeAppointmentId: "nope" }).success).toBe(false);
+  });
+
   it("parses a booking body and turns startTime into a Date", () => {
     const parsed = createAppointmentSchema.parse({
       serviceId: ID,
@@ -233,5 +242,64 @@ describe("request validation (Zod)", () => {
     ).toBe(true);
     expect(updateAppointmentSchema.safeParse({ action: "teleport" }).success).toBe(false);
     expect(updateAppointmentSchema.safeParse({ action: "reschedule" }).success).toBe(false);
+  });
+});
+
+describe("canCancel (§6.2)", () => {
+  const future = nairobi(MONDAY, "10:00");
+
+  it("allows upcoming PENDING and CONFIRMED appointments", () => {
+    expect(canCancel({ status: "CONFIRMED", startTime: future }, NOW)).toEqual({ ok: true });
+    expect(canCancel({ status: "PENDING", startTime: future }, NOW)).toEqual({ ok: true });
+  });
+
+  it("refuses already cancelled and completed appointments", () => {
+    expect(canCancel({ status: "CANCELLED", startTime: future }, NOW)).toEqual({ ok: false, reason: "NOT_UPCOMING" });
+    expect(canCancel({ status: "COMPLETED", startTime: future }, NOW)).toEqual({ ok: false, reason: "NOT_UPCOMING" });
+  });
+
+  it("refuses appointments that have already started", () => {
+    expect(canCancel({ status: "CONFIRMED", startTime: NOW }, NOW)).toEqual({ ok: false, reason: "ALREADY_STARTED" });
+  });
+});
+
+describe("cancelAppointmentSchema", () => {
+  it("reason is optional", () => {
+    expect(cancelAppointmentSchema.parse({}).reason).toBeUndefined();
+  });
+
+  it("trims the reason and drops a blank one", () => {
+    expect(cancelAppointmentSchema.parse({ reason: "  Sick  " }).reason).toBe("Sick");
+    expect(cancelAppointmentSchema.parse({ reason: "   " }).reason).toBeUndefined();
+  });
+
+  it("rejects a reason over 300 characters", () => {
+    expect(cancelAppointmentSchema.safeParse({ reason: "x".repeat(301) }).success).toBe(false);
+    expect(cancelAppointmentSchema.safeParse({ reason: "x".repeat(300) }).success).toBe(true);
+  });
+});
+
+describe("canComplete (§6.2)", () => {
+  const endTime = nairobi(MONDAY, "10:00");
+  const before = new Date(endTime.getTime() - 60_000);
+  const after = new Date(endTime.getTime() + 60_000);
+
+  it("allows a CONFIRMED appointment once it has ended", () => {
+    expect(canComplete({ status: "CONFIRMED", endTime }, after)).toEqual({ ok: true });
+    expect(canComplete({ status: "CONFIRMED", endTime }, endTime)).toEqual({ ok: true });
+  });
+
+  it("refuses an appointment that has not ended yet", () => {
+    expect(canComplete({ status: "CONFIRMED", endTime }, before)).toEqual({ ok: false, reason: "NOT_FINISHED" });
+  });
+
+  it("refuses anything that is not CONFIRMED", () => {
+    for (const status of ["PENDING", "CANCELLED", "COMPLETED"]) {
+      expect(canComplete({ status, endTime }, after)).toEqual({ ok: false, reason: "NOT_CONFIRMED" });
+    }
+  });
+
+  it("the PATCH schema accepts { action: 'complete' }", () => {
+    expect(updateAppointmentSchema.safeParse({ action: "complete" }).success).toBe(true);
   });
 });

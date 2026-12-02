@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { parseDateKey } from "../availability";
+import { APPOINTMENT_TABS } from "../appointment-tabs";
 
 /**
  * Zod schemas for the booking engine (issue #18, SPECIFICATION.md §10).
@@ -32,9 +33,23 @@ export const startTimeSchema = z
 export const availabilityQuerySchema = z.object({
   serviceId: objectIdSchema,
   date: dateKeySchema,
+  /**
+   * Optional, used when rescheduling: this appointment's own time is not counted as taken,
+   * mirroring what rescheduleBooking() allows (it never conflicts with itself).
+   */
+  excludeAppointmentId: objectIdSchema.optional(),
 });
 
 export type AvailabilityQuery = z.infer<typeof availabilityQuerySchema>;
+
+/** GET /api/appointments?tab= — defaults to "upcoming" when omitted. */
+export const listAppointmentsQuerySchema = z.object({
+  tab: z
+    .enum(APPOINTMENT_TABS, { error: 'tab must be "upcoming", "past" or "cancelled"' })
+    .default("upcoming"),
+});
+
+export type ListAppointmentsQuery = z.infer<typeof listAppointmentsQuerySchema>;
 
 /** POST /api/appointments */
 export const createAppointmentSchema = z.object({
@@ -52,20 +67,34 @@ export const createAppointmentSchema = z.object({
 
 export type CreateAppointmentInput = z.infer<typeof createAppointmentSchema>;
 
+/** DELETE /api/appointments/:id — optional body { reason? } (max 300, like the model). */
+export const cancelAppointmentSchema = z.object({
+  reason: z
+    .string()
+    .trim()
+    .max(300, "Reason must be at most 300 characters")
+    .optional()
+    .transform((value) => value || undefined),
+});
+
+export type CancelAppointmentInput = z.infer<typeof cancelAppointmentSchema>;
+
 /** PATCH /api/appointments/:id — { action: "reschedule", startTime } */
 export const rescheduleActionSchema = z.object({
   action: z.literal("reschedule"),
   startTime: startTimeSchema,
 });
 
-/**
- * Every PATCH action, keyed by `action`.
- * Week 06 (#19) adds `{ action: "complete" }` here as another member of the union.
- */
+/** PATCH /api/appointments/:id — { action: "complete" } (professional only, after endTime) */
+export const completeActionSchema = z.object({
+  action: z.literal("complete"),
+});
+
+/** Every PATCH action, keyed by `action`. */
 export const updateAppointmentSchema = z.discriminatedUnion(
   "action",
-  [rescheduleActionSchema],
-  { error: 'Unknown action. Expected "reschedule".' },
+  [rescheduleActionSchema, completeActionSchema],
+  { error: 'Unknown action. Expected "reschedule" or "complete".' },
 );
 
 export type UpdateAppointmentInput = z.infer<typeof updateAppointmentSchema>;

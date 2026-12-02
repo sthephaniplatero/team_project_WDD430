@@ -1,6 +1,7 @@
-import type { TextareaHTMLAttributes } from "react";
+import type { ComponentProps } from "react";
 
-type TextareaProps = TextareaHTMLAttributes<HTMLTextAreaElement>;
+// ComponentProps includes `ref` (React 19), so callers can focus the field.
+type TextareaProps = ComponentProps<"textarea">;
 
 export function Textarea({ className = "", ...props }: TextareaProps) {
   return (

@@ -37,6 +37,8 @@ export type DashboardSidebarUser = {
   email: string;
   image: string | null;
   role: Role;
+  /** Upcoming appointments, shown as a badge next to "Appointments". */
+  upcomingCount?: number;
 };
 
 function isActive(pathname: string, href: string) {
@@ -49,12 +51,16 @@ export function DashboardSidebar({ user }: { user: DashboardSidebarUser }) {
   const pathname = usePathname();
   const items = NAV_ITEMS[user.role];
   const roleLabel = user.role === "PROFESSIONAL" ? "Professional" : "Client";
+  const upcomingCount = user.upcomingCount ?? 0;
 
   return (
     <>
       {/* Desktop (≥768px): persistent left sidebar */}
-      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col border-r border-slate-200 bg-card md:flex">
+      <aside className="sticky top-16 hidden h-[calc(100dvh-4rem)] w-60 shrink-0 flex-col border-r border-slate-200/70 bg-card/70 backdrop-blur-md md:flex">
         <nav aria-label="Dashboard navigation" className="flex flex-1 flex-col gap-1 p-4">
+          <p className="px-3 pb-2 text-caption font-semibold tracking-wider text-muted uppercase">
+            {roleLabel} workspace
+          </p>
           {items.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
             return (
@@ -70,6 +76,12 @@ export function DashboardSidebar({ user }: { user: DashboardSidebarUser }) {
               >
                 <Icon aria-hidden="true" className="size-5" strokeWidth={1.75} />
                 {label}
+                {href === "/dashboard/appointments" && upcomingCount > 0 && (
+                  <span className="ml-auto min-w-6 rounded-full bg-accent px-1.5 py-0.5 text-center text-caption font-bold text-ink tabular-nums">
+                    {upcomingCount}
+                    <span className="sr-only"> upcoming</span>
+                  </span>
+                )}
               </Link>
             );
           })}

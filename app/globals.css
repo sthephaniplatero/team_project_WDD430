@@ -131,73 +131,155 @@
     0 12px 24px -4px rgb(19 27 46 / 8%), 0 4px 8px -2px rgb(19 27 46 / 3%);
 }
 
-* {
-  box-sizing: border-box;
-}
+/*
+ * Element defaults live in @layer base: unlayered rules would beat every Tailwind
+ * utility (text-sm, font-semibold, ...) and make headings, buttons and inputs oversized.
+ */
+@layer base {
+  * {
+    box-sizing: border-box;
+  }
 
-html {
-  min-height: 100%;
-  background: var(--color-surface);
-}
+  html {
+    min-height: 100%;
+    background: var(--color-surface);
+  }
 
-body {
-  min-height: 100vh;
-  background: var(--color-surface);
-  color: var(--color-ink);
-  font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
-    "Segoe UI", Roboto, sans-serif;
-  font-size: 16px;
-  line-height: 1.625;
-  font-variant-numeric: tabular-nums;
-}
+  body {
+    min-height: 100vh;
+    background: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-inter), ui-sans-serif, system-ui, -apple-system,
+      "Segoe UI", Roboto, sans-serif;
+    font-size: 16px;
+    line-height: 1.625;
+    font-variant-numeric: tabular-nums;
+  }
 
-h1 {
-  font-size: 2rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-  line-height: 1.1875;
-}
-
-h2 {
-  font-size: 1.625rem;
-  font-weight: 600;
-  letter-spacing: -0.015em;
-  line-height: 1.3077;
-}
-
-h3 {
-  font-size: 1.125rem;
-  font-weight: 600;
-  line-height: 1.4444;
-}
-
-@media (min-width: 640px) {
   h1 {
-    font-size: 2.5rem;
-    line-height: 1.2;
+    font-size: 2rem;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    line-height: 1.1875;
   }
 
   h2 {
-    font-size: 2rem;
-    line-height: 1.25;
+    font-size: 1.625rem;
+    font-weight: 600;
+    letter-spacing: -0.015em;
+    line-height: 1.3077;
+  }
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 600;
+    line-height: 1.4444;
+  }
+
+  @media (min-width: 640px) {
+    h1 {
+      font-size: 2.5rem;
+      line-height: 1.2;
+    }
+
+    h2 {
+      font-size: 2rem;
+      line-height: 1.25;
+    }
+  }
+
+  button,
+  input,
+  select,
+  textarea {
+    font: inherit;
+  }
+
+  /* Keep page content and the footer clear of the fixed dashboard bottom bar (<768px). */
+  @media (max-width: 767px) {
+    body:has([data-dashboard-bottom-nav]) {
+      padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+    }
+  }
+
+  ::selection {
+    background: #9cf2e8;
+    color: var(--color-ink);
   }
 }
 
-button,
-input,
-select,
-textarea {
-  font: inherit;
-}
+@layer components {
+  /** Raised white surface: hairline ring + layered soft shadow instead of a flat border. */
+  .surface-card {
+    background: var(--color-card);
+    border-radius: 1rem;
+    box-shadow:
+      0 0 0 1px rgb(19 27 46 / 6%),
+      0 1px 2px rgb(19 27 46 / 4%),
+      0 12px 32px -16px rgb(19 27 46 / 22%);
+  }
 
-/* Keep page content and the footer clear of the fixed dashboard bottom bar (<768px). */
-@media (max-width: 767px) {
-  body:has([data-dashboard-bottom-nav]) {
-    padding-bottom: calc(4rem + env(safe-area-inset-bottom));
+  /** Dashboard backdrop: soft teal glow top-right, lavender bottom-left. */
+  .bg-dashboard {
+    background:
+      radial-gradient(60rem 28rem at 85% -8%, rgb(204 251 241 / 70%), transparent 60%),
+      radial-gradient(50rem 30rem at -5% 35%, rgb(234 237 255 / 90%), transparent 60%),
+      var(--color-surface);
   }
 }
 
-::selection {
-  background: #9cf2e8;
-  color: var(--color-ink);
+/* ---------- Motion (disabled for people who ask for less of it) ---------- */
+@keyframes fade-up {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes shimmer {
+  to {
+    background-position: -200% 0;
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(12px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@layer components {
+  /** Entrance for list items; set --i (0, 1, 2…) on each to stagger them. */
+  .fade-up {
+    animation: fade-up 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+    animation-delay: calc(var(--i, 0) * 60ms);
+  }
+
+  .toast-in {
+    animation: toast-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  /** Loading placeholder with a light sweep instead of a plain pulse. */
+  .shimmer {
+    background: linear-gradient(90deg, #e2e7ff 25%, #f2f3ff 50%, #e2e7ff 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.4s linear infinite;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fade-up,
+  .toast-in,
+  .shimmer {
+    animation: none;
+  }
 }

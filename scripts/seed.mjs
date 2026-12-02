@@ -16,8 +16,15 @@
  *
  * Fields mirror models/*.ts — keep them in sync if the schema changes.
  */
+import { setServers } from "node:dns";
 import mongoose from "mongoose";
 import bcrypt from "bcryptjs";
+
+// Same optional DNS override as lib/db.ts, for networks that can't resolve Atlas SRV records.
+const dnsServers = process.env.MONGODB_DNS_SERVERS?.split(",")
+  .map((server) => server.trim())
+  .filter(Boolean);
+if (dnsServers?.length) setServers(dnsServers);
 
 const DEMO_PASSWORD = "Password123!";
 const TIMEZONE = "Africa/Nairobi"; // UTC+3 all year (no daylight saving)
@@ -78,6 +85,7 @@ async function main() {
     _id: new ObjectId(),
     name: "Amina Wanjiru",
     email: "amina@example.com",
+    image: "https://randomuser.me/api/portraits/women/44.jpg", // demo portrait
     passwordHash,
     role: "PROFESSIONAL",
     phone: "+254712345678",
@@ -99,6 +107,7 @@ async function main() {
     _id: new ObjectId(),
     name: "Daniel Otieno",
     email: "daniel@example.com",
+    image: "https://randomuser.me/api/portraits/men/32.jpg", // demo portrait
     passwordHash,
     role: "PROFESSIONAL",
     phone: "+254798765432",
@@ -120,6 +129,7 @@ async function main() {
     _id: new ObjectId(),
     name: "Sofia Client",
     email: "client@example.com",
+    image: "https://randomuser.me/api/portraits/women/68.jpg", // demo portrait
     passwordHash,
     role: "CLIENT",
     createdAt: now,
@@ -173,11 +183,22 @@ async function main() {
     // Upcoming
     appt(mathLesson, nairobiSlot(2, 10), "CONFIRMED", { notes: "Please focus on quadratic equations." }),
     appt(careerSession, nairobiSlot(5, 14), "CONFIRMED"),
+    appt(examPrep, nairobiSlot(2, 14), "CONFIRMED", { notes: "Chapter 4: waves and optics." }),
+    appt(interviewPrep, nairobiSlot(1, 9), "PENDING"),
+    appt(careerSession, nairobiSlot(1, 11), "CONFIRMED", { notes: "Let's plan my next 6 months." }),
+    appt(mathLesson, nairobiSlot(7, 10), "CONFIRMED"),
     // Past
     appt(interviewPrep, nairobiSlot(-2, 11), "CONFIRMED"),
     appt(examPrep, nairobiSlot(-6, 9), "COMPLETED"),
     appt(careerSession, nairobiSlot(-10, 13), "COMPLETED"),
+    appt(mathLesson, nairobiSlot(-3, 15), "COMPLETED"),
+    appt(mathLesson, nairobiSlot(-8, 10), "COMPLETED"),
     // Cancelled
+    appt(careerSession, nairobiSlot(3, 10), "CANCELLED", {
+      cancelledAt: now,
+      cancelledBy: daniel._id,
+      cancellationReason: "Unexpected emergency, sorry! Please rebook a new time.",
+    }),
     appt(mathLesson, nairobiSlot(4, 15), "CANCELLED", {
       cancelledAt: now,
       cancelledBy: client._id,
