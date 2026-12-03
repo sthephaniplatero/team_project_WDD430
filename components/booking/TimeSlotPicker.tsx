@@ -98,7 +98,7 @@ export function TimeSlotPicker({
                   ? "border-brand bg-brand text-white"
                   : available
                     ? "border-slate-200 bg-card text-ink hover:border-brand hover:text-brand"
-                    : "cursor-not-allowed border-slate-200 bg-slate-100 text-slate-400 line-through",
+                    : "cursor-not-allowed border-slate-200 bg-slate-100 text-muted line-through",
               ].join(" ")}
             >
               {isSelected && <CircleCheck aria-hidden="true" className="size-4" strokeWidth={2} />}

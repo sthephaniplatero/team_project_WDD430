@@ -47,7 +47,7 @@ export function HowItWorks() {
                 <span className="flex size-11 items-center justify-center rounded-xl bg-teal-100 text-brand">
                   <Icon aria-hidden="true" className="size-5" />
                 </span>
-                <span className="text-caption font-semibold text-slate-400">
+                <span className="text-caption font-semibold text-muted">
                   {number}
                 </span>
               </div>

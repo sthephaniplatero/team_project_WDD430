@@ -129,7 +129,7 @@ export function AppointmentsCalendar({ markers, today, selectedDay, onSelectDay 
                       </button>
                     ) : (
                       <span
-                        className={`${base} ${isToday ? "font-semibold text-brand ring-1 ring-brand ring-inset" : "text-slate-500"}`}
+                        className={`${base} ${isToday ? "font-semibold text-brand ring-1 ring-brand ring-inset" : "text-muted"}`}
                       >
                         {number}
                       </span>
