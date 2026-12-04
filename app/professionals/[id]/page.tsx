@@ -2,10 +2,12 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { EmptyState } from "@/components/ui/EmptyState";
+import { BookingPanel } from "@/components/booking/BookingPanel";
 import { ProfileHeader } from "@/components/professionals/ProfileHeader";
 import { ProfileAvailability } from "@/components/professionals/ProfileAvailability";
 import { ServiceList } from "@/components/services/ServiceList";
+import { EmptyState } from "@/components/ui/EmptyState";
+import { auth } from "@/lib/auth";
 import { formatMoney } from "@/lib/money";
 import { getProfessionalProfile } from "@/lib/professionals";
 
@@ -59,11 +61,19 @@ async function ProfessionalProfile({
 }: ProfessionalPageProps) {
   await connection();
   const [{ id }, query] = await Promise.all([params, searchParams]);
-  const professional = await getProfessionalProfile(id);
+  const [professional, session] = await Promise.all([
+    getProfessionalProfile(id),
+    auth(),
+  ]);
 
   if (!professional) {
     notFound();
   }
+
+  const viewer = session?.user?.id
+    ? { id: session.user.id, role: session.user.role }
+    : null;
+  const canBook = viewer?.role === "CLIENT";
 
   const services = professional.services.map((service) => ({
     serviceId: service.serviceId,
@@ -99,14 +109,36 @@ async function ProfessionalProfile({
         />
       </section>
       {services.length ? (
-        <ProfileAvailability
-          key={selectedServiceId}
-          professionalId={professional.id}
-          workingDays={professional.profile.workingDays}
-          timezone={professional.profile.timezone}
-          services={services}
-          initialServiceId={selectedServiceId}
-        />
+        <>
+          {/* Visitors and professionals can look at free times (#20). Clients book
+              in the BookingModal instead, so they don't see two calendars (#21). */}
+          {!canBook && (
+            <ProfileAvailability
+              key={selectedServiceId}
+              professionalId={professional.id}
+              workingDays={professional.profile.workingDays}
+              timezone={professional.profile.timezone}
+              services={services}
+              initialServiceId={selectedServiceId}
+            />
+          )}
+          <section
+            id={canBook ? "booking" : "book"}
+            aria-labelledby="booking-heading"
+            className={canBook ? "mt-10 scroll-mt-24" : "mt-6 scroll-mt-24"}
+          >
+            <BookingPanel
+              professional={{
+                id: professional.id,
+                name: professional.name,
+                workingDays: professional.profile.workingDays,
+                timezone: professional.profile.timezone,
+              }}
+              services={services}
+              viewer={viewer}
+            />
+          </section>
+        </>
       ) : (
         <section id="booking" className="mt-10" aria-label="Booking">
           <EmptyState

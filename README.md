@@ -9,6 +9,19 @@
 
 Local setup verified by Cassien
 
+## 🌐 Live Demo
+**Live site:** https://YOUR-VERCEL-URL.vercel.app <!-- TODO(Cassien): paste the Vercel production URL -->
+
+Demo accounts (password for all: `Password123!`):
+
+| Role | Email | Try this |
+| :--- | :--- | :--- |
+| Client | `client@example.com` | Open a professional's profile, click **Book**, pick a date and time, confirm |
+| Professional (tutoring) | `amina@example.com` | Manage services, see and manage appointments |
+| Professional (coaching) | `daniel@example.com` | Same as above |
+
+Every merge to `main` deploys automatically on Vercel, and every Pull Request gets a preview link.
+
 ## 📋 Project Documentation
 - **[Project Specification Document](./SPECIFICATION.md)**: Full project specification covering user stories, acceptance criteria, technical requirements, core API endpoints, and implementation priorities.
 - **[Project Issues & Tasks](./ISSUES.md)**: 3-week delivery plan: 9 GitHub issues (one per team member per week).
@@ -115,3 +128,39 @@ export async function POST(request: Request) {
 ```
 
 > **Server Components + `cacheComponents`:** this project enables `cacheComponents`, so `export const dynamic` is not allowed. Read from MongoDB inside a component that calls `await connection()` (from `next/server`) and render it inside `<Suspense>`.
+
+## ☁️ Deployment (Vercel)
+1. Import the GitHub repository in [Vercel](https://vercel.com/new) (framework preset: **Next.js**, no build settings to change).
+2. Add the environment variables **`MONGODB_URI`** and **`AUTH_SECRET`** in *Project → Settings → Environment Variables* (`AUTH_URL` is not needed on Vercel).
+3. In MongoDB Atlas → **Network Access**, allow `0.0.0.0/0` so Vercel's servers can connect.
+4. Every merge to `main` deploys to production; every Pull Request gets its own preview URL.
+5. To reset the demo data, run `npm run seed` locally against the same `MONGODB_URI`. ⚠️ It **wipes** the database, so tell the team first.
+
+## 📡 API Reference
+All Route Handlers return `{ data }` on success or `{ error: { code, message, fields? } }` on failure (§7.2). Protected routes answer `401` when signed out and `403` for the wrong role or owner.
+
+| Method & path | Who | What it does |
+| :--- | :--- | :--- |
+| `POST /api/auth/register` | Public | Create a client or professional account → `201`, `409` if the email exists |
+| `GET, POST /api/auth/[...nextauth]` | Public | Auth.js v5 sign-in / sign-out / session (Credentials provider, JWT) |
+| `GET /api/professionals?q=&category=` | Public | Professional directory, filtered by name and category |
+| `GET /api/professionals/:id` | Public | One professional's public profile and active services |
+| `PATCH /api/professionals/:id` | Professional (owner) | Update profile, working days/hours and time zone |
+| `GET /api/professionals/:id/availability?serviceId=&date=YYYY-MM-DD` | Public | Free start times for that service and day, in the professional's time zone |
+| `GET /api/services` | Professional | The signed-in professional's services |
+| `POST /api/services` | Professional | Create a service |
+| `PUT /api/services/:id` | Professional (owner) | Edit a service |
+| `DELETE /api/services/:id` | Professional (owner) | Delete a service, or archive it (`isActive: false`) if it already has appointments |
+| `GET /api/appointments` | Signed in | The user's appointments (as client or as professional) |
+| `POST /api/appointments` | Client | Book `{ serviceId, professionalId, startTime, notes? }` → `201`; `409` if the time was just taken |
+| `PATCH /api/appointments/:id` | Client or professional | `{ action: "reschedule", startTime }` or `{ action: "complete" }` (professional, after it ends) |
+| `DELETE /api/appointments/:id` | Client or professional | Cancel (soft delete: status `CANCELLED`) |
+
+**Client → Route Handler → database example:** on `/professionals/[id]`, the `BookingModal` client component calls `GET /api/professionals/:id/availability` for the free times, then `POST /api/appointments`, which checks for overlaps in MongoDB and saves the appointment. The new booking then shows up in `/dashboard/appointments`.
+
+## 🐞 Known Issues & Opportunities
+- **Time zones:** times are always shown in the professional's time zone (labelled on screen). Showing them in the client's own time zone is a planned improvement.
+- **No notifications yet:** there are no email or WhatsApp reminders, and no `.ics` calendar export (Phase 2 in the spec).
+- **Instant confirmation only:** bookings are confirmed right away. Manual approval, reviews and online payments are Phase 2.
+- **Shared demo database:** everyone uses the same seeded Atlas database, so `npm run seed` resets data for the whole team.
+- **Free hosting limits:** the Atlas M0 cluster and Vercel Hobby plan can make the first request after a quiet period slower.
