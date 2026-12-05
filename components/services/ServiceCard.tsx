@@ -65,7 +65,7 @@ export function ServiceCard(props: ServiceCardProps) {
             <ArrowRight aria-hidden="true" className="size-4" />
           </Link>
         ) : (
-          <span className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-slate-500">
+          <span className="mt-4 inline-flex min-h-11 items-center justify-center rounded-lg bg-slate-100 px-4 py-2 text-sm font-medium text-muted">
             Not currently available
           </span>
         )

@@ -2,18 +2,24 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { ProfileHeader } from "@/components/professionals/ProfileHeader";
+import { ProfileAvailability } from "@/components/professionals/ProfileAvailability";
 import { ServiceList } from "@/components/services/ServiceList";
 import { formatMoney } from "@/lib/money";
 import { getProfessionalProfile } from "@/lib/professionals";
 
-type ProfessionalPageProps = {
+type ProfessionalParams = {
   params: Promise<{ id: string }>;
+};
+
+type ProfessionalPageProps = ProfessionalParams & {
+  searchParams: Promise<{ service?: string | string[] }>;
 };
 
 export async function generateMetadata({
   params,
-}: ProfessionalPageProps): Promise<Metadata> {
+}: ProfessionalParams): Promise<Metadata> {
   await connection();
   const { id } = await params;
   const professional = await getProfessionalProfile(id);
@@ -32,6 +38,7 @@ export async function generateMetadata({
 
 export default function ProfessionalPage({
   params,
+  searchParams,
 }: ProfessionalPageProps) {
   return (
     <Suspense
@@ -41,16 +48,17 @@ export default function ProfessionalPage({
         </div>
       }
     >
-      <ProfessionalProfile params={params} />
+      <ProfessionalProfile params={params} searchParams={searchParams} />
     </Suspense>
   );
 }
 
 async function ProfessionalProfile({
   params,
+  searchParams,
 }: ProfessionalPageProps) {
   await connection();
-  const { id } = await params;
+  const [{ id }, query] = await Promise.all([params, searchParams]);
   const professional = await getProfessionalProfile(id);
 
   if (!professional) {
@@ -65,6 +73,11 @@ async function ProfessionalProfile({
     priceLabel: formatMoney(service.price, service.currency),
     isActive: true,
   }));
+  const requestedServiceId = typeof query.service === "string" ? query.service : "";
+  const selectedServiceId =
+    services.find((service) => service.serviceId === requestedServiceId)?.serviceId ??
+    services[0]?.serviceId ??
+    "";
 
   return (
     <div className="mx-auto max-w-5xl px-4 py-10 sm:px-6 sm:py-14">
@@ -85,7 +98,23 @@ async function ProfessionalProfile({
           emptyDescription="This professional has not published any services yet."
         />
       </section>
-      <section id="booking" aria-label="Booking" />
+      {services.length ? (
+        <ProfileAvailability
+          key={selectedServiceId}
+          professionalId={professional.id}
+          workingDays={professional.profile.workingDays}
+          timezone={professional.profile.timezone}
+          services={services}
+          initialServiceId={selectedServiceId}
+        />
+      ) : (
+        <section id="booking" className="mt-10" aria-label="Booking">
+          <EmptyState
+            title="Booking coming soon"
+            description="This professional has not published any services to book yet."
+          />
+        </section>
+      )}
     </div>
   );
 }

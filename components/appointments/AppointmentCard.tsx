@@ -23,7 +23,7 @@ const TILE: Record<AppointmentStatus, string> = {
   PENDING: "bg-gradient-to-br from-amber-500 to-amber-400 text-ink",
   CONFIRMED: "bg-gradient-to-br from-brand to-brand-container text-white",
   COMPLETED: "bg-slate-100 text-slate-600",
-  CANCELLED: "bg-rose-50 text-rose-600",
+  CANCELLED: "bg-rose-50 text-danger",
 };
 
 type AppointmentCardProps = {
@@ -137,7 +137,7 @@ export function AppointmentCard({ appointment, otherPartyRole, startsInLabel, fe
         </div>
 
         {isCancelled && appointment.cancellationReason && (
-          <p className="flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-body-sm text-rose-600">
+          <p className="flex items-start gap-2 rounded-lg bg-rose-50 px-3 py-2 text-body-sm text-danger">
             <MessageSquareQuote aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.75} />
             <span>
               <span className="sr-only">Cancellation reason: </span>

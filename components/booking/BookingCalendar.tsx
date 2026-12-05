@@ -245,7 +245,7 @@ export function BookingCalendar({
                             ? "bg-teal-50 text-brand ring-1 ring-teal-200 ring-inset"
                             : enabled
                             ? "text-ink hover:bg-slate-100"
-                            : "cursor-not-allowed text-slate-400 line-through",
+                            : "cursor-not-allowed text-muted line-through",
                         isToday && !selected ? "ring-1 ring-brand ring-inset" : "",
                       ].join(" ")}
                     >

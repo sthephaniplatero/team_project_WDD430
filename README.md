@@ -94,6 +94,9 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 | `lib/auth.ts` | Auth.js v5 (`auth`, `signIn`, `signOut`) + `requireUser()` (401) and `requireRole(role)` (403) |
 | `lib/validations/auth.ts` | Zod `loginSchema` and `registerSchema`, shared by forms and API |
 | `POST /api/auth/register` | `{ name, email, password, role }` → `201`, or `409` if the email is taken |
+| `GET /api/professionals?q=&category=` | Public professional directory, filterable by name and category |
+| `PATCH /api/professionals/:id` | Owner-only profile and working-hours updates; validates times and IANA time zone |
+| `lib/validations/professional.ts` | Shared Zod validation for professional profile edits |
 
 Typical protected Route Handler:
 ```ts

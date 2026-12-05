@@ -1,20 +1,32 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { ProfileForm } from "@/components/professionals/ProfileForm";
 import { getProfessionalUser } from "@/lib/auth";
+import { getProfessionalProfileForEditing } from "@/lib/professionals";
+import { notFound } from "next/navigation";
 
-// Professional-only: clients are redirected to /dashboard (SPECIFICATION.md §11.1).
-// Placeholder: ProfileForm + WorkingHoursEditor come in #20 (Week 06).
 export default function ProfilePage() {
   return (
-    <Suspense fallback={<Skeleton className="h-10 w-64" />}>
+    <Suspense fallback={<ProfileLoading />}>
       <ProfileContent />
     </Suspense>
   );
 }
 
 async function ProfileContent() {
-  await getProfessionalUser();
+  const user = await getProfessionalUser();
+  const professional = await getProfessionalProfileForEditing(user.id);
+  if (!professional) notFound();
+
+  return <ProfileForm professional={professional} />;
+}
+
+function ProfileLoading() {
   return (
-    <h1 className="text-headline-lg-mobile text-ink md:text-headline-lg">Profile</h1>
+    <div className="flex flex-col gap-6" role="status" aria-label="Loading your profile">
+      <Skeleton className="h-20 rounded-2xl" />
+      <Skeleton className="h-[34rem] rounded-2xl" />
+      <Skeleton className="h-72 rounded-2xl" />
+    </div>
   );
 }
