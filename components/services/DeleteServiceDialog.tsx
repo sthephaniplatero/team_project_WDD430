@@ -1,5 +1,6 @@
 "use client";
 
+import { Trash2, TriangleAlert } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
@@ -37,6 +38,12 @@ export function DeleteServiceDialog({ open, onOpenChange, service, onConfirm }: 
         if (!next) setError(null);
         onOpenChange(next);
       }}
+      eyebrow={<span className="text-danger">Remove service</span>}
+      icon={
+        <span className="flex size-11 items-center justify-center rounded-xl bg-rose-50 text-danger">
+          <Trash2 className="size-5" strokeWidth={1.75} />
+        </span>
+      }
       title="Delete service?"
       description={service ? `“${service.title}” will be removed from your services.` : undefined}
       footer={
@@ -45,6 +52,7 @@ export function DeleteServiceDialog({ open, onOpenChange, service, onConfirm }: 
             Cancel
           </Button>
           <Button variant="destructive" onClick={confirm} loading={pending}>
+            {!pending && <Trash2 aria-hidden="true" className="size-4" strokeWidth={2} />}
             Delete service
           </Button>
         </div>
@@ -52,7 +60,8 @@ export function DeleteServiceDialog({ open, onOpenChange, service, onConfirm }: 
     >
       <div className="flex flex-col gap-3 text-body text-muted">
         {error && (
-          <p role="alert" className="rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+          <p role="alert" className="flex items-start gap-2 rounded-lg bg-red-50 px-4 py-3 text-sm font-medium text-red-700">
+            <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0" />
             {error}
           </p>
         )}

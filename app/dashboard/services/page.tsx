@@ -21,12 +21,19 @@ async function ServicesContent() {
 
 function ServicesSkeleton() {
   return (
-    <div className="flex flex-col gap-6" role="status" aria-label="Loading services">
-      <Skeleton className="h-10 w-48" />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-        {Array.from({ length: 3 }, (_, i) => (
-          <Skeleton key={i} className="h-56 rounded-md" />
-        ))}
+    <div className="flex flex-col" role="status" aria-label="Loading services">
+      <Skeleton className="h-52 rounded-3xl" />
+      <div className="relative z-10 -mt-14 flex flex-col gap-6 sm:-mt-16">
+        <div className="grid gap-3 sm:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-24 rounded-2xl" />
+          ))}
+        </div>
+        <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+          {Array.from({ length: 3 }, (_, i) => (
+            <Skeleton key={i} className="h-64 rounded-2xl" />
+          ))}
+        </div>
       </div>
     </div>
   );

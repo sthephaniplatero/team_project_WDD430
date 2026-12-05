@@ -95,7 +95,7 @@ export async function getProfessionalProfileForEditing(id: string) {
     _id: new Types.ObjectId(id),
     role: "PROFESSIONAL",
   })
-    .select("name phone professionalProfile")
+    .select("name phone image professionalProfile")
     .lean()
     .exec();
 
@@ -106,6 +106,7 @@ export async function getProfessionalProfileForEditing(id: string) {
   return {
     id: professional._id.toString(),
     name: professional.name,
+    image: professional.image ?? null,
     phone: professional.phone ?? "",
     profile: {
       headline: professional.professionalProfile.headline,

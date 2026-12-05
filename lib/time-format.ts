@@ -18,3 +18,12 @@ export function to12Hour(time: string): string {
   const period = hours >= 12 ? "PM" : "AM";
   return `${hours % 12 || 12}:${String(minutes).padStart(2, "0")} ${period}`;
 }
+
+/** 90 → "1h 30m", 120 → "2h", 45 → "45m", 0 → "0h". */
+export function formatMinutes(totalMinutes: number): string {
+  if (totalMinutes <= 0) return "0h";
+  const hours = Math.floor(totalMinutes / 60);
+  const minutes = totalMinutes % 60;
+  if (hours === 0) return `${minutes}m`;
+  return minutes ? `${hours}h ${minutes}m` : `${hours}h`;
+}

@@ -1,7 +1,7 @@
-import { CalendarCheck2, ChevronRight } from "lucide-react";
-import Link from "next/link";
+import { CalendarCheck2 } from "lucide-react";
 import { Suspense } from "react";
 import { AppointmentsTabs } from "@/components/appointments/AppointmentsTabs";
+import { PageHero } from "@/components/layout/PageHero";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { APPOINTMENT_TABS, type AppointmentTab } from "@/lib/appointment-tabs";
 import { listAppointments } from "@/lib/appointments";
@@ -11,33 +11,12 @@ import { getCurrentUser } from "@/lib/auth";
 export default function AppointmentsPage({ searchParams }: PageProps<"/dashboard/appointments">) {
   return (
     <div className="flex flex-col">
-      <header className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-teal-800 via-brand to-brand-container px-6 pt-6 pb-20 text-white shadow-[0_24px_48px_-24px_rgb(0_92_85/60%)] sm:px-8 sm:pt-8 sm:pb-24">
-        <span aria-hidden="true" className="pointer-events-none absolute -top-24 -right-16 size-72 rounded-full bg-white/10 blur-2xl" />
-        <span aria-hidden="true" className="pointer-events-none absolute -bottom-32 left-1/3 size-72 rounded-full bg-amber-400/25 blur-3xl" />
-        <div className="relative flex items-start justify-between gap-6">
-          <div className="flex flex-col gap-2">
-            <nav aria-label="Breadcrumb" className="flex items-center gap-1.5 text-caption text-teal-100">
-              <Link href="/dashboard" className="hover:text-white hover:underline focus-visible:outline-2 focus-visible:outline-white">
-                Workspace
-              </Link>
-              <ChevronRight aria-hidden="true" className="size-3.5" />
-              <span aria-current="page" className="font-semibold text-white">
-                Appointments
-              </span>
-            </nav>
-            <h1 className="text-headline-lg-mobile text-white md:text-headline-lg">My appointments</h1>
-            <p className="max-w-xl text-body text-teal-50">
-              What is coming up, what you have finished and what was cancelled, all in one place.
-            </p>
-          </div>
-          <span
-            aria-hidden="true"
-            className="hidden size-20 shrink-0 items-center justify-center rounded-3xl bg-white/10 ring-1 ring-white/25 backdrop-blur-sm sm:flex"
-          >
-            <CalendarCheck2 className="size-9" strokeWidth={1.5} />
-          </span>
-        </div>
-      </header>
+      <PageHero
+        crumbs={[{ label: "Workspace", href: "/dashboard" }, { label: "Appointments" }]}
+        title="My appointments"
+        description="What is coming up, what you have finished and what was cancelled, all in one place."
+        icon={<CalendarCheck2 className="size-9" strokeWidth={1.5} />}
+      />
 
       {/* Pulled up so the key numbers overlap the bottom edge of the hero. */}
       <div className="relative z-10 -mt-14 sm:-mt-16">

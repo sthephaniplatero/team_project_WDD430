@@ -1,3 +1,4 @@
+import type { CSSProperties } from "react";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { ServiceCard } from "@/components/services/ServiceCard";
 
@@ -42,24 +43,17 @@ export function ServiceList(
   }
 
   return (
-    <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-      {services.map((service) =>
-        props.mode === "dashboard" ? (
-          <ServiceCard
-            key={service.serviceId}
-            {...service}
-            mode="dashboard"
-            onEdit={props.onEdit}
-            onDelete={props.onDelete}
-          />
-        ) : (
-          <ServiceCard
-            key={service.serviceId}
-            {...service}
-            mode="public"
-          />
-        ),
-      )}
+    <div className="grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      {services.map((service, index) => (
+        // The cards appear one after another (see .fade-up in globals.css).
+        <div key={service.serviceId} className="fade-up h-full" style={{ "--i": Math.min(index, 8) } as CSSProperties}>
+          {props.mode === "dashboard" ? (
+            <ServiceCard {...service} mode="dashboard" onEdit={props.onEdit} onDelete={props.onDelete} />
+          ) : (
+            <ServiceCard {...service} mode="public" />
+          )}
+        </div>
+      ))}
     </div>
   );
 }
